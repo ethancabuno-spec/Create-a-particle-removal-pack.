@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle Killer – tắt hạt của addon Minecraft Bedrock</title>
+<meta name="description" content="Thả file .mcaddon hoặc .mcpack vào, trang tự tìm mọi hạt (particle) và tạo một .mcpack ghi đè để tắt hoặc giảm chúng. Chạy hoàn toàn trên trình duyệt.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23c8372d'/%3E%3Cpath d='M18 18l28 28M46 18L18 46' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eceff3;
+    --surface: #ffffff;
+    --surface-2: #f4f6f9;
+    --ink: #1b2230;
+    --ink-2: #566074;
+    --line: #d5dbe4;
+    --kill: #c8372d;
+    --kill-ink: #ffffff;
+    --kill-soft: #fbe6e3;
+    --info: #2f5d9e;
+    --info-soft: #e3ecf8;
+    --ok: #1f7a4d;
+    --ok-soft: #dff3e8;
+    --radius: 10px;
+    --font-head: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #13171e;
+      --surface: #1b212b;
+      --surface-2: #222a36;
+      --ink: #e7ebf1;
+      --ink-2: #9aa5b8;
+      --line: #313b4b;
+      --kill: #ff5a4d;
+      --kill-ink: #1a0b09;
+      --kill-soft: #3a1f1d;
+      --info: #7fa9e6;
+      --info-soft: #1f2d44;
+      --ok: #5fcf9a;
+      --ok-soft: #173326;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #13171e; --surface: #1b212b; --surface-2: #222a36; --ink: #e7ebf1; --ink-2: #9aa5b8; --line: #313b4b;
+    --kill: #ff5a4d; --kill-ink: #1a0b09; --kill-soft: #3a1f1d; --info: #7fa9e6; --info-soft: #1f2d44; --ok: #5fcf9a; --ok-soft: #173326;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.55 var(--font-body);
+  }
+  :focus-visible { outline: 3px solid var(--info); outline-offset: 2px; border-radius: 4px; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 18px 64px; }
+
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+  h1 {
+    font: 800 clamp(2rem, 6vw, 3.1rem)/1.02 var(--font-head);
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .sub { color: var(--ink-2); max-width: 56ch; margin: 0; }
+  .theme-btn {
+    flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 7px 14px; font: 500 0.85rem var(--font-body); cursor: pointer;
+  }
+
+  /* drop zone */
+  .drop {
+    position: relative; overflow: hidden;
+    border: 2px dashed var(--line); border-radius: 16px; background: var(--surface);
+    min-height: 220px; display: grid; place-items: center; text-align: center; padding: 28px 18px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--kill); background: var(--kill-soft); }
+  .drop canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .drop-inner { position: relative; z-index: 1; max-width: 46ch; }
+  .drop h2 { font: 800 1.6rem/1.15 var(--font-head); margin: 0 0 6px; letter-spacing: -0.01em; }
+  .drop p { margin: 0 0 14px; color: var(--ink-2); }
+  .btn {
+    display: inline-block; border: 0; border-radius: var(--radius); padding: 11px 20px;
+    font: 600 1rem var(--font-body); cursor: pointer; background: var(--kill); color: var(--kill-ink);
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  .btn.small { padding: 6px 12px; font-size: .85rem; }
+  .privacy { margin: 10px 2px 0; font-size: .85rem; color: var(--ink-2); }
+
+  /* panels */
+  section.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 18px; }
+  section.panel h3 { font: 800 1.25rem/1.2 var(--font-head); margin: 0 0 12px; letter-spacing: -0.01em; }
+  .hidden { display: none !important; }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .88rem; }
+  .chip b { font-weight: 600; }
+  .packs { margin: 0 0 12px; padding: 0; list-style: none; font-size: .9rem; color: var(--ink-2); }
+  .packs li { padding: 2px 0; }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .tools input[type=search] {
+    flex: 1 1 200px; min-width: 0; padding: 9px 12px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit;
+  }
+  .list { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+  .row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row input { margin-top: 5px; accent-color: var(--kill); flex: none; width: 17px; height: 17px; }
+  .row .id { font: 500 .85rem/1.35 var(--font-mono); word-break: break-all; }
+  .row .path { display: block; font-size: .76rem; color: var(--ink-2); font-family: var(--font-mono); word-break: break-all; }
+  .empty { padding: 18px; color: var(--ink-2); text-align: center; }
+
+  fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+  legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+  .opt { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; cursor: pointer; background: var(--surface-2); }
+  .opt input { margin-top: 4px; accent-color: var(--kill); flex: none; }
+  .opt strong { display: block; }
+  .opt span { color: var(--ink-2); font-size: .9rem; }
+  .opt:has(input:checked) { border-color: var(--kill); background: var(--kill-soft); }
+  .slider { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .slider input[type=range] { flex: 1; accent-color: var(--kill); }
+  .slider output { font: 500 .95rem var(--font-mono); min-width: 3.5ch; text-align: right; }
+
+  label.field { display: block; font-weight: 600; margin-bottom: 14px; }
+  label.field input {
+    display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: 400 1rem var(--font-body);
+  }
+
+  .notice { border-radius: var(--radius); padding: 12px 14px; font-size: .92rem; margin-top: 12px; }
+  .notice.ok { background: var(--ok-soft); color: var(--ok); }
+  .notice.err { background: var(--kill-soft); color: var(--kill); }
+  .notice.info { background: var(--info-soft); color: var(--info); }
+  .notice a { color: inherit; font-weight: 600; }
+
+  details { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 20px; }
+  summary { cursor: pointer; font: 800 1.1rem var(--font-head); padding: 14px 0; }
+  details ol { padding-left: 1.2em; margin: 0 0 14px; }
+  details li { margin-bottom: 6px; }
+  code { font: 500 .88em var(--font-mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  pre.log { font: 400 .8rem/1.5 var(--font-mono); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; max-height: 170px; overflow: auto; margin: 12px 0 0; white-space: pre-wrap; }
+
+  @media (prefers-reduced-motion: reduce) { .drop { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Particle Killer</h1>
+      <p class="sub">Thả addon vào, nhận về một <code>.mcpack</code> ghi đè toàn bộ hạt (particle) của addon đó để game đỡ lag.</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Đổi giao diện sáng hoặc tối">Sáng / Tối</button>
+  </header>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Chọn hoặc thả file addon">
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <div class="drop-inner">
+      <h2 id="dropTitle">Thả file addon vào đây</h2>
+      <p id="dropHint">Nhận <code>.mcaddon</code>, <code>.mcpack</code> hoặc <code>.zip</code>. Có thể chọn nhiều file cùng lúc.</p>
+      <button class="btn" type="button" id="pickBtn">Chọn file</button>
+      <input type="file" id="file" accept=".mcaddon,.mcpack,.zip" multiple hidden>
+    </div>
+  </div>
+  <p class="privacy">File được xử lý ngay trên máy của bạn, không có gì được gửi đi đâu.</p>
+
+  <section class="panel hidden" id="found" aria-live="polite">
+    <h3>Hạt tìm thấy trong addon</h3>
+    <div class="stats" id="stats"></div>
+    <ul class="packs" id="packs"></ul>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Lọc theo tên hoặc đường dẫn" aria-label="Lọc danh sách hạt">
+      <button class="btn ghost small" type="button" id="selAll">Chọn hết</button>
+      <button class="btn ghost small" type="button" id="selNone">Bỏ chọn hết</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section class="panel hidden" id="make">
+    <h3>Tạo pack ghi đè</h3>
+    <fieldset>
+      <legend>Cách xử lý các hạt đã chọn</legend>
+      <label class="opt">
+        <input type="radio" name="mode" value="kill" checked>
+        <div><strong>Tắt hẳn</strong><span>Thay mỗi hạt bằng một hạt rỗng, không sinh ra và không vẽ gì.</span></div>
+      </label>
+      <label class="opt">
+        <input type="radio" name="mode" value="thin">
+        <div>
+          <strong>Giảm số lượng</strong>
+          <span>Giữ hiệu ứng gốc nhưng sinh ra ít hạt hơn. Chỉ áp dụng cho hạt có sẵn tốc độ sinh trong file.</span>
+          <div class="slider">
+            <input type="range" id="keep" min="5" max="95" step="5" value="25" aria-label="Phần trăm hạt giữ lại">
+            <output id="keepOut" for="keep">25%</output>
+          </div>
+        </div>
+      </label>
+    </fieldset>
+    <label class="field">Tên pack
+      <input type="text" id="packName" maxlength="60" autocomplete="off">
+    </label>
+    <button class="btn" type="button" id="build">Tạo và tải .mcpack</button>
+    <div id="result"></div>
+    <pre class="log hidden" id="log"></pre>
+  </section>
+
+  <details>
+    <summary>Cách dùng trong game</summary>
+    <ol>
+      <li>Nhập file <code>.mcpack</code> vừa tải bằng cách mở nó trên máy có Minecraft Bedrock.</li>
+      <li>Vào <b>Cài đặt</b>, mục <b>Tài nguyên toàn cầu</b> (Global Resources), kích hoạt pack Particle Killer.</li>
+      <li>Đặt pack này <b>nằm trên</b> pack tài nguyên của addon trong danh sách ưu tiên. Pack nằm trên sẽ thắng khi hai pack có cùng hạt.</li>
+      <li>Với world đã áp addon sẵn, vào phần chỉnh sửa world, mục Tài nguyên, kích hoạt thêm pack này và đặt lên đầu.</li>
+      <li>Muốn bật lại hạt thì tắt hoặc gỡ Particle Killer.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Đăng trang này lên GitHub Pages</summary>
+    <ol>
+      <li>Tạo repo mới, tải file này lên với tên <code>index.html</code>.</li>
+      <li>Vào <b>Settings → Pages</b>, chọn nhánh <code>main</code> và thư mục <code>/ (root)</code>, bấm Save.</li>
+      <li>Sau ít phút trang chạy tại <code>https://tên-bạn.github.io/tên-repo/</code>.</li>
+    </ol>
+  </details>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/*CORE_START*/
+// ---------- core logic (no DOM) ----------
+function stripJsonComments(src) {
+  let out = "", i = 0, inStr = false;
+  while (i < src.length) {
+    const c = src[i], n = src[i + 1];
+    if (inStr) {
+      out += c;
+      if (c === "\\") { out += n ?? ""; i += 2; continue; }
+      if (c === '"') inStr = false;
+      i++; continue;
+    }
+    if (c === '"') { inStr = true; out += c; i++; continue; }
+    if (c === "/" && n === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
+    if (c === "/" && n === "*") { i += 2; while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i++; i += 2; continue; }
+    out += c; i++;
+  }
+  return out.replace(/,(\s*[}\]])/g, "$1");
+}
+function parseLoose(text) {
+  text = text.replace(/^\uFEFF/, "");
+  try { return JSON.parse(text); } catch (e) { /* try again */ }
+  try { return JSON.parse(stripJsonComments(text)); } catch (e) { return null; }
+}
+function idFromRaw(text) {
+  const m = /"identifier"\s*:\s*"([^"]+)"/.exec(text);
+  return m ? m[1] : null;
+}
+
+const PARTICLE_RE = /(?:^|\/)particles\/(.+\.json)$/i;
+const NESTED_RE = /\.(mcpack|mcaddon|zip)$/i;
+
+// Reads an archive (and archives inside it). Returns {particles:[], packs:[], errors:[]}
+async function scanArchive(JSZipCtor, bytes, label, depth, acc) {
+  acc = acc || { particles: [], packs: [], errors: [] };
+  let zip;
+  try { zip = await JSZipCtor.loadAsync(bytes); }
+  catch (e) { acc.errors.push(label + ": không đọc được file zip (" + e.message + ")"); return acc; }
+  const names = Object.keys(zip.files).filter((n) => !zip.files[n].dir);
+  const packNameByDir = {};
+  for (const name of names) {
+    if (/(?:^|\/)manifest\.json$/i.test(name)) {
+      const m = parseLoose(await zip.files[name].async("string"));
+      const isRes = !!m && Array.isArray(m.modules) && m.modules.some((x) => x.type === "resources");
+      if (isRes) {
+        const dir = name.replace(/manifest\.json$/i, "");
+        packNameByDir[dir] = (m.header && m.header.name) || dir || label;
+        acc.packs.push({ name: packNameByDir[dir], where: label + (dir ? "/" + dir.replace(/\/$/, "") : "") });
+      }
+    }
+  }
+  for (const name of names) {
+    if (NESTED_RE.test(name) && depth < 3) {
+      const inner = await zip.files[name].async("uint8array");
+      await scanArchive(JSZipCtor, inner, label + "/" + name, depth + 1, acc);
+      continue;
+    }
+    const m = PARTICLE_RE.exec(name);
+    if (!m) continue;
+    const text = await zip.files[name].async("string");
+    const data = parseLoose(text);
+    const id = (data && data.particle_effect && data.particle_effect.description && data.particle_effect.description.identifier) || idFromRaw(text);
+    if (!id) { acc.errors.push(label + "/" + name + ": không tìm thấy identifier"); continue; }
+    acc.particles.push({ id, rel: "particles/" + m[1], src: label + "/" + name, data });
+  }
+  return acc;
+}
+
+function dedupeById(list) {
+  const seen = new Map();
+  for (const p of list) if (!seen.has(p.id)) seen.set(p.id, p);
+  return [...seen.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function stubParticle(id, formatVersion) {
+  return {
+    format_version: formatVersion || "1.10.0",
+    particle_effect: {
+      description: { identifier: id, basic_render_parameters: { material: "particles_alpha", texture: "textures/particle/particles" } },
+      components: {
+        "minecraft:emitter_rate_instant": { num_particles: 0 },
+        "minecraft:emitter_lifetime_once": { active_time: 0 },
+        "minecraft:emitter_shape_point": {},
+        "minecraft:particle_lifetime_expression": { max_lifetime: 0.05 },
+        "minecraft:particle_appearance_billboard": {
+          size: [0, 0], facing_camera_mode: "lookat_xyz",
+          uv: { texture_width: 128, texture_height: 128, uv: [0, 0], uv_size: [8, 8] }
+        }
+      }
+    }
+  };
+}
+
+function thinParticle(data, keep) {
+  const c = JSON.parse(JSON.stringify(data));
+  const comps = c && c.particle_effect && c.particle_effect.components;
+  if (!comps) return c;
+  const scale = (obj, key, whole) => {
+    if (!obj || obj[key] === undefined) return;
+    const v = obj[key];
+    if (typeof v === "number") {
+      let r = whole ? Math.round(v * keep) : +(v * keep).toFixed(3);
+      if (v > 0 && r <= 0) r = whole ? 1 : +(v * keep).toFixed(3);
+      obj[key] = r;
+    } else if (typeof v === "string") {
+      obj[key] = "(" + v + ") * " + keep;
+    }
+  };
+  scale(comps["minecraft:emitter_rate_instant"], "num_particles", true);
+  scale(comps["minecraft:emitter_rate_steady"], "spawn_rate", false);
+  scale(comps["minecraft:emitter_rate_steady"], "max_particles", true);
+  return c;
+}
+
+function uuidv4() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  const h = [...Array(16)].map(() => Math.floor(Math.random() * 256));
+  h[6] = (h[6] & 0x0f) | 0x40; h[8] = (h[8] & 0x3f) | 0x80;
+  const x = h.map((b) => b.toString(16).padStart(2, "0")).join("");
+  return x.slice(0, 8) + "-" + x.slice(8, 12) + "-" + x.slice(12, 16) + "-" + x.slice(16, 20) + "-" + x.slice(20);
+}
+
+// items: selected particles. mode: "kill" | "thin". Returns {bytes, count, thinned}
+async function buildPack(JSZipCtor, opts) {
+  const { items, mode, keep, name, iconBytes } = opts;
+  const zip = new JSZipCtor();
+  const used = new Set();
+  let thinned = 0;
+  for (const p of items) {
+    let rel = p.rel;
+    if (used.has(rel.toLowerCase())) {
+      const base = rel.split("/").pop();
+      let n = 2;
+      while (used.has(("particles/pk_dup/" + n + "_" + base).toLowerCase())) n++;
+      rel = "particles/pk_dup/" + n + "_" + base;
+    }
+    used.add(rel.toLowerCase());
+    let out;
+    if (mode === "thin" && p.data && p.data.particle_effect) { out = thinParticle(p.data, keep); thinned++; }
+    else out = stubParticle(p.id, p.data && p.data.format_version);
+    zip.file(rel, JSON.stringify(out, null, 2));
+  }
+  const manifest = {
+    format_version: 2,
+    header: {
+      name: name,
+      description: (mode === "thin" ? "Giảm hạt: giữ lại " + Math.round(keep * 100) + "%. " : "Tắt hạt. ") + "Ghi đè " + items.length + " particle. Tạo bởi Particle Killer.",
+      uuid: uuidv4(), version: [1, 0, 0], min_engine_version: [1, 16, 0]
+    },
+    modules: [{ type: "resources", uuid: uuidv4(), version: [1, 0, 0] }]
+  };
+  zip.file("manifest.json", JSON.stringify(manifest, null, 2));
+  zip.file("particle_killer_list.txt", items.map((p) => p.id).join("\n") + "\n");
+  if (iconBytes) zip.file("pack_icon.png", iconBytes);
+  const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
+  return { bytes, count: items.length, thinned };
+}
+/*CORE_END*/
+
+if (typeof document !== "undefined") {
+// ---------- UI ----------
+const $ = (s) => document.querySelector(s);
+const drop = $("#drop"), fileInput = $("#file");
+let found = [];        // unique particles
+let selected = new Set();
+let sourceName = "addon";
+let lastUrl = null;
+
+// theme toggle
+(function () {
+  const root = document.documentElement;
+  $("#themeBtn").addEventListener("click", () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+})();
+
+// idle particles in the drop zone; they get "killed" when a file is accepted
+const canvas = $("#dots"), ctx = canvas.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let dots = [], killedAt = 0, raf = 0;
+function sizeCanvas() {
+  const r = drop.getBoundingClientRect(), d = devicePixelRatio || 1;
+  canvas.width = r.width * d; canvas.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  dots = Array.from({ length: Math.round(r.width / 14) }, () => ({
+    x: Math.random() * r.width, y: Math.random() * r.height, r: 1.5 + Math.random() * 3,
+    vx: (Math.random() - .5) * .25, vy: -.1 - Math.random() * .3, a: .15 + Math.random() * .35
+  }));
+}
+function frame(t) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const kill = killedAt ? Math.min(1, (t - killedAt) / 900) : 0;
+  const color = getComputedStyle(document.documentElement).getPropertyValue("--kill").trim() || "#c8372d";
+  for (const p of dots) {
+    p.x += p.vx * (1 + kill * 6); p.y += p.vy * (1 + kill * 6);
+    if (p.y < -5) { p.y = h + 5; p.x = Math.random() * w; }
+    if (p.x < -5 || p.x > w + 5) p.x = Math.random() * w;
+    ctx.globalAlpha = p.a * (1 - kill);
+    ctx.fillStyle = kill > 0 ? color : getComputedStyle(document.documentElement).getPropertyValue("--ink-2").trim() || "#566074";
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + kill), 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (!calm || kill < 1) raf = requestAnimationFrame(frame);
+}
+function startDots() { sizeCanvas(); cancelAnimationFrame(raf); killedAt = 0; if (!calm) raf = requestAnimationFrame(frame); }
+function killDots() { killedAt = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+addEventListener("resize", () => { if (!killedAt) startDots(); });
+startDots();
+
+// input handling
+$("#pickBtn").addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => handleFiles(e.dataTransfer.files));
+fileInput.addEventListener("change", () => { handleFiles(fileInput.files); fileInput.value = ""; });
+
+function logLine(msg) { const l = $("#log"); l.classList.remove("hidden"); l.textContent += msg + "\n"; l.scrollTop = l.scrollHeight; }
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+async function handleFiles(files) {
+  files = [...files];
+  if (!files.length) return;
+  if (typeof JSZip === "undefined") { showError("Không tải được thư viện JSZip. Kiểm tra kết nối mạng rồi tải lại trang."); return; }
+  $("#dropTitle").textContent = "Đang đọc…";
+  const acc = { particles: [], packs: [], errors: [] };
+  for (const f of files) {
+    try { await scanArchive(JSZip, await f.arrayBuffer(), f.name, 0, acc); }
+    catch (e) { acc.errors.push(f.name + ": " + e.message); }
+  }
+  sourceName = files.length === 1 ? files[0].name.replace(/\.(mcaddon|mcpack|zip)$/i, "") : "addon";
+  found = dedupeById(acc.particles);
+  selected = new Set(found.map((p) => p.id));
+  $("#log").textContent = ""; $("#log").classList.add("hidden"); $("#result").innerHTML = "";
+  acc.errors.forEach(logLine);
+  if (!found.length) {
+    $("#dropTitle").textContent = "Không thấy hạt nào";
+    $("#dropHint").textContent = "File này không có thư mục particles trong pack tài nguyên. Thử file khác, hoặc kiểm tra xem addon có hạt không.";
+    $("#found").classList.add("hidden"); $("#make").classList.add("hidden");
+    return;
+  }
+  killDots();
+  $("#dropTitle").textContent = "Đã đọc xong " + files.length + " file";
+  $("#dropHint").textContent = "Thả file khác vào để làm lại từ đầu.";
+  renderFound(acc);
+  $("#packName").value = sourceName + " Particle Killer";
+  $("#found").classList.remove("hidden"); $("#make").classList.remove("hidden");
+  $("#found").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+}
+
+function renderFound(acc) {
+  const dups = acc.particles.length - found.length;
+  $("#stats").innerHTML =
+    '<span class="chip"><b>' + found.length + "</b> hạt</span>" +
+    '<span class="chip"><b>' + acc.packs.length + "</b> pack tài nguyên</span>" +
+    (dups > 0 ? '<span class="chip"><b>' + dups + "</b> trùng tên, đã gộp</span>" : "");
+  $("#packs").innerHTML = acc.packs.map((p) => "<li>" + esc(p.name) + "</li>").join("");
+  renderList();
+}
+function renderList() {
+  const q = $("#q").value.trim().toLowerCase();
+  const rows = found.filter((p) => !q || p.id.toLowerCase().includes(q) || p.rel.toLowerCase().includes(q));
+  $("#list").innerHTML = rows.length
+    ? rows.map((p, i) =>
+        '<label class="row"><input type="checkbox" data-id="' + esc(p.id) + '"' + (selected.has(p.id) ? " checked" : "") + ">" +
+        '<span><span class="id">' + esc(p.id) + '</span><span class="path">' + esc(p.rel) + "</span></span></label>").join("")
+    : '<div class="empty">Không có hạt nào khớp.</div>';
+  updateBuildButton();
+}
+function updateBuildButton() {
+  const n = selected.size;
+  $("#build").disabled = n === 0;
+  $("#build").textContent = n ? "Tạo và tải .mcpack (" + n + " hạt)" : "Chọn ít nhất một hạt";
+}
+$("#list").addEventListener("change", (e) => {
+  const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+  e.target.checked ? selected.add(id) : selected.delete(id); updateBuildButton();
+});
+$("#q").addEventListener("input", renderList);
+$("#selAll").addEventListener("click", () => { found.forEach((p) => selected.add(p.id)); renderList(); });
+$("#selNone").addEventListener("click", () => { selected.clear(); renderList(); });
+$("#keep").addEventListener("input", (e) => { $("#keepOut").textContent = e.target.value + "%"; document.querySelector('input[value="thin"]').checked = true; });
+
+function makeIcon() {
+  return new Promise((resolve) => {
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#1b2230"; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = "#c8372d"; g.fillRect(24, 24, 208, 208);
+    g.strokeStyle = "#fff"; g.lineWidth = 26; g.lineCap = "round";
+    g.beginPath(); g.moveTo(78, 78); g.lineTo(178, 178); g.moveTo(178, 78); g.lineTo(78, 178); g.stroke();
+    c.toBlob(async (b) => resolve(b ? new Uint8Array(await b.arrayBuffer()) : null), "image/png");
+  });
+}
+function showError(msg) { $("#result").innerHTML = '<div class="notice err">' + esc(msg) + "</div>"; }
+
+$("#build").addEventListener("click", async () => {
+  const items = found.filter((p) => selected.has(p.id));
+  if (!items.length) return;
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const keep = Math.max(0.05, Math.min(0.95, Number($("#keep").value) / 100));
+  const name = ($("#packName").value.trim() || "Particle Killer").slice(0, 60);
+  $("#build").disabled = true;
+  try {
+    const iconBytes = await makeIcon();
+    const { bytes, count, thinned } = await buildPack(JSZip, { items, mode, keep, name, iconBytes });
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+    const fileName = name.replace(/[\\/:*?"<>|]+/g, "").trim().replace(/\s+/g, "_") + ".mcpack";
+    const a = document.createElement("a"); a.href = lastUrl; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+    $("#result").innerHTML = '<div class="notice ok">Đã tạo <b>' + esc(fileName) + "</b> với " + count + " hạt" +
+      (mode === "thin" ? " (giảm còn " + Math.round(keep * 100) + "%, " + thinned + " file được chỉnh)" : " (tắt hẳn)") +
+      '. Nếu trình duyệt không tự tải, <a href="' + lastUrl + '" download="' + esc(fileName) + '">bấm vào đây</a>.</div>' +
+      '<div class="notice info">Nhớ đặt pack này nằm trên pack tài nguyên của addon trong danh sách ưu tiên, nếu không hạt vẫn hiện.</div>';
+  } catch (e) {
+    showError("Không tạo được pack: " + e.message);
+  } finally { updateBuildButton(); }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Watchdog Guard cho Addon</title>
+<meta name="claude:search" content="Công cụ thả file addon Minecraft Bedrock (.mcaddon, .mcpack, .zip) vào để tự chèn đoạn chống watchdog tắt game vào script, quét lỗi gây treo và tạo cấu hình server.properties. Giống tool vá addon, anti crash, script watchdog.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#dcdad2;--ac:#2f6f4f;--acx:#fff;--wr:#9a5b00;--er:#b3261e;--ok:#2f6f4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161614;--card:#222220;--tx:#eeede8;--mut:#a09f97;--bd:#3a3935;--ac:#6fc395;--acx:#10231a;--wr:#e0a64a;--er:#f2766d;--ok:#6fc395}}
+:root[data-theme="dark"]{--bg:#161614;--card:#222220;--tx:#eeede8;--mut:#a09f97;--bd:#3a3935;--ac:#6fc395;--acx:#10231a;--wr:#e0a64a;--er:#f2766d;--ok:#6fc395}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 4px}
+p.s{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.drop{border:2px dashed var(--bd);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--mut)}
+.drop.on{border-color:var(--ac);color:var(--tx)}
+.drop b{display:block;color:var(--tx);font-size:1.05rem;margin-bottom:2px}
+label.o{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:.95rem}
+select,button{font:inherit;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 10px}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600;width:100%;padding:12px}
+button:disabled{opacity:.5}
+ul{list-style:none;margin:0;padding:0;font-size:.9rem}
+li{padding:5px 0;border-bottom:1px solid var(--bd);overflow-wrap:anywhere}
+li:last-child{border:0}
+.ok{color:var(--ok)}.warn{color:var(--wr)}.err{color:var(--er)}
+pre{margin:8px 0;padding:10px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;overflow-x:auto;font-size:.8rem;white-space:pre}
+h2{font-size:1rem;margin:0 0 6px}
+.note{font-size:.82rem;color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Watchdog Guard</h1>
+<p class="s">Thả addon vào, tool tự chèn đoạn chống watchdog tắt game rồi cho tải gói đã vá. Mọi thứ xử lý ngay trên máy, không gửi file đi đâu.</p>
+
+<div class="card">
+  <div class="drop" id="drop" tabindex="0"><b>Chạm hoặc thả file vào đây</b>.mcaddon, .mcpack hoặc .zip</div>
+  <input type="file" id="file" accept=".mcaddon,.mcpack,.zip" hidden>
+</div>
+
+<div class="card">
+  <h2>Tùy chọn chèn</h2>
+  <label class="o"><input type="checkbox" id="oCancel" checked> Chặn watchdog tắt game (hủy sự kiện watchdogTerminate)</label>
+  <label class="o"><input type="checkbox" id="oTry" checked> Bọc try/catch cho mọi runInterval để lỗi không văng game</label>
+  <label class="o">Giãn tối thiểu runInterval:
+    <select id="oMin"><option value="1">giữ nguyên</option><option value="2">2 tick</option><option value="5">5 tick</option><option value="10">10 tick</option></select></label>
+</div>
+
+<div class="card" id="resCard" hidden>
+  <h2>Kết quả</h2>
+  <ul id="log"></ul>
+  <div style="height:10px"></div>
+  <button class="p" id="dl" disabled>Tải gói đã vá</button>
+  <p class="note" id="dlNote"></p>
+</div>
+
+<div class="card">
+  <h2>Cấu hình server.properties (chỉ cho Dedicated Server)</h2>
+  <p class="note">World đơn và Realms không chỉnh được các mục này. Dán vào file server.properties rồi khởi động lại server.</p>
+  <label class="o">Mức: <select id="cfg"><option value="soft">Nới lỏng (khuyên dùng)</option><option value="off">Tắt hẳn watchdog</option></select></label>
+  <pre id="cfgOut"></pre>
+  <button id="cp">Sao chép</button>
+</div>
+
+<p class="note">Giới hạn: cách này chặn việc tắt game do watchdog, nhưng không làm script nhanh hơn. Vòng lặp vô hạn thật sự vẫn làm game đứng. Gói addon xuất ra dưới dạng .zip hoặc .mcaddon tùy máy cho phép, nếu là .zip thì đổi đuôi thành .mcaddon.</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var SERVER_UUID="b26a4d4c-afdf-4690-88f8-931846312678";
+var outBytes=null,outName="";
+
+function guardCode(o){
+  var s='// [WD-GUARD] tự chèn bởi Watchdog Guard\nimport { system } from "@minecraft/server";\n';
+  if(o.cancel){
+    s+='function __wdSub(){\n  system.beforeEvents.watchdogTerminate.subscribe(function(ev){ ev.cancel = true; console.warn("[WD-GUARD] đã chặn watchdog: " + ev.terminateReason); });\n}\ntry { __wdSub(); } catch (e) { try { system.run(function(){ try { __wdSub(); } catch (_) {} }); } catch (_) {} }\n';
+  }
+  if(o.tryc||o.min>1){
+    s+='try {\n  const __orig = system.runInterval.bind(system);\n  system.runInterval = function(fn, t) {\n    const tick = Math.max(t === undefined ? 1 : t, '+o.min+');\n    return __orig(function(){ '+(o.tryc?'try { fn(); } catch (e) { console.warn("[WD-GUARD] " + e); }':'fn();')+' }, tick);\n  };\n} catch (e) {}\n';
+  }
+  return s;
+}
+
+function scan(path,src,log){
+  if(/while\s*\(\s*(true|1)\s*\)|for\s*\(\s*;\s*;\s*\)/.test(src)) log("warn",path+": có vòng lặp vô hạn, dễ gây hang");
+  if(/getEntities\s*\(/.test(src)&&/runInterval|tick/i.test(src)) log("warn",path+": quét entity theo tick, nặng nếu chạy mỗi tick");
+  if(/from\s*["']mojang-minecraft/.test(src)) log("err",path+": còn import mojang-minecraft (module cũ)");
+}
+
+async function proc(zip,path,log,o){
+  var changed=false,names=Object.keys(zip.files);
+  for(var i=0;i<names.length;i++){
+    var n=names[i],f=zip.files[n];
+    if(f.dir) continue;
+    if(/\.(mcpack|mcaddon|zip)$/i.test(n)){
+      try{
+        var inner=await JSZip.loadAsync(await f.async("uint8array"));
+        if(await proc(inner,path+n+"/",log,o)){
+          zip.file(n,await inner.generateAsync({type:"uint8array",compression:"DEFLATE"}));changed=true;
+        }
+      }catch(e){}
+      continue;
+    }
+    if(!/(^|\/)manifest\.json$/i.test(n)) continue;
+    var m;
+    try{m=JSON.parse(await f.async("string"));}catch(e){log("warn",path+n+": manifest không đọc được");continue;}
+    var sm=(m.modules||[]).filter(function(x){return x.type==="script"})[0];
+    if(!sm||!sm.entry) continue;
+    var name=(m.header&&m.header.name)||n;
+    var deps=m.dependencies||[];
+    var hasNew=deps.some(function(d){return d.module_name==="@minecraft/server"||d.uuid===SERVER_UUID});
+    var hasOld=deps.some(function(d){return d.module_name==="mojang-minecraft"});
+    var base=n.slice(0,n.length-"manifest.json".length);
+    // quét toàn bộ js của pack
+    var js=names.filter(function(x){return x.indexOf(base)===0&&/\.js$/i.test(x)&&!zip.files[x].dir});
+    for(var j=0;j<js.length;j++){ scan(path+js[j],await zip.files[js[j]].async("string"),log); }
+    if(!hasNew){
+      log("warn",name+": "+(hasOld?"dùng mojang-minecraft (API cũ), không có watchdogTerminate nên bỏ qua":"không khai báo @minecraft/server nên bỏ qua"));
+      continue;
+    }
+    var ep=base+sm.entry,ef=zip.file(ep);
+    if(!ef){log("warn",name+": không thấy file entry "+sm.entry);continue;}
+    var src=await ef.async("string");
+    if(/wd_guard\.js/.test(src)){log("ok",name+": đã có guard từ trước");continue;}
+    var dir=ep.slice(0,ep.lastIndexOf("/")+1);
+    zip.file(dir+"wd_guard.js",guardCode(o));
+    zip.file(ep,'import "./wd_guard.js";\n'+src);
+    log("ok",name+": đã chèn guard vào "+sm.entry);
+    changed=true;
+  }
+  return changed;
+}
+
+function addLog(cls,txt){
+  var li=document.createElement("li");li.className=cls;li.textContent=txt;$("log").appendChild(li);
+}
+
+async function handle(file){
+  $("resCard").hidden=false;$("log").textContent="";$("dl").disabled=true;$("dlNote").textContent="";outBytes=null;
+  addLog("","Đang đọc "+file.name+"...");
+  var o={cancel:$("oCancel").checked,tryc:$("oTry").checked,min:parseInt($("oMin").value,10)||1};
+  try{
+    var zip=await JSZip.loadAsync(await file.arrayBuffer());
+    $("log").textContent="";
+    var changed=await proc(zip,"",addLog,o);
+    if(!changed){addLog("warn","Không có gì để vá, không tạo gói mới.");return;}
+    outBytes=await zip.generateAsync({type:"uint8array",compression:"DEFLATE"});
+    outName=file.name.replace(/\.[^.]+$/,"")+"_wdguard";
+    $("dl").disabled=false;
+  }catch(e){
+    $("log").textContent="";addLog("err","Không mở được file: "+(e&&e.message?e.message:e));
+  }
+}
+
+$("dl").onclick=async function(){
+  if(!outBytes) return;
+  var d=null;
+  try{d=await claude.use("downloads");}catch(e){}
+  if(!d){$("dlNote").textContent="Trang này chưa cho tải file ở chế độ xem hiện tại. Hãy mở link trang trên trình duyệt.";return;}
+  var blob=new Blob([outBytes]);
+  try{
+    await d.save({filename:outName+".mcaddon",data:blob});
+    $("dlNote").textContent="Đã lưu "+outName+".mcaddon.";
+  }catch(e){
+    if(e&&e.code==="rejected_extension"){
+      try{await d.save({filename:outName+".zip",data:blob});$("dlNote").textContent="Đã lưu "+outName+".zip. Đổi đuôi thành .mcaddon trước khi import vào game.";}
+      catch(e2){$("dlNote").textContent="Không lưu được ("+(e2&&e2.code||"lỗi")+").";}
+    }else if(e&&e.code==="declined"){ $("dlNote").textContent="Bạn đã hủy lưu."; }
+    else if(e&&e.code==="host_unavailable"){ $("dlNote").textContent="App này không lưu được file, hãy mở trang trên trình duyệt."; }
+    else{ $("dlNote").textContent="Không lưu được ("+(e&&e.code||"lỗi")+")."; }
+  }
+};
+
+var drop=$("drop"),inp=$("file");
+drop.onclick=function(){inp.click()};
+drop.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();inp.click();}};
+inp.onchange=function(){if(inp.files[0])handle(inp.files[0]);inp.value="";};
+["dragenter","dragover"].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add("on")})});
+["dragleave","drop"].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove("on")})});
+drop.addEventListener("drop",function(e){var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)handle(f);});
+
+var CFG={
+ soft:"script-watchdog-enable=true\nscript-watchdog-hang-threshold=10000\nscript-watchdog-spike-threshold=500\nscript-watchdog-slow-threshold=10\nscript-watchdog-memory-limit=0\nscript-watchdog-memory-warning=0\nscript-watchdog-enable-exception-handling=true\nscript-watchdog-enable-shutdown=false\nscript-watchdog-hang-exception=false",
+ off:"script-watchdog-enable=false"
+};
+function showCfg(){$("cfgOut").textContent=CFG[$("cfg").value];}
+$("cfg").onchange=showCfg;showCfg();
+$("cp").onclick=function(){
+  var t=$("cfgOut").textContent,b=$("cp");
+  function done(){b.textContent="Đã sao chép";setTimeout(function(){b.textContent="Sao chép"},1500);}
+  try{navigator.clipboard.writeText(t).then(done,function(){sel()});}catch(e){sel();}
+  function sel(){var r=document.createRange();r.selectNodeContents($("cfgOut"));var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Đã chọn, hãy copy";}
+};
+})();
+</script>
+</body>
+</html>

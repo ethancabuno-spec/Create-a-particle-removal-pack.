@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Gộp Addon Minecraft</title>
+<meta name="claude:search" content="Công cụ gộp nhiều addon Minecraft Bedrock (.mcaddon, .mcpack) thành một file, tự xử lý entity, UUID, dependency trùng nhau, và có thể cho boss đánh quái khác. Giống tool merge addon, patch addon boss.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f6f2;--bg2:#e4efe6;--card:#ffffffd9;--tx:#16201a;--mut:#5d6b62;--bd:#d3dfd5;--ac:#2f8f5b;--ac2:#46c27f;--acx:#fff;--wr:#b36b00;--er:#c2352b;--sh:0 8px 28px #1b3d2a1a;--glow:#46c27f55}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1512;--bg2:#15231b;--card:#1a241eda;--tx:#e9f1ec;--mut:#98a89e;--bd:#2c3b32;--ac:#46c27f;--ac2:#7be0a6;--acx:#07140d;--wr:#f0b45a;--er:#ff857c;--sh:0 8px 28px #0008;--glow:#46c27f40}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;
+ background:radial-gradient(900px 420px at 85% -10%,var(--glow),transparent 60%),radial-gradient(700px 380px at -10% 0,var(--bg2),transparent 60%),var(--bg);
+ background-attachment:fixed;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:680px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:1.6rem;margin:4px 0 6px;letter-spacing:-.02em;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent;display:flex;align-items:center;gap:10px}
+.logo{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--ac),var(--ac2));font-size:1.35rem;-webkit-text-fill-color:initial;box-shadow:0 6px 18px var(--glow);animation:float 3.2s ease-in-out infinite}
+h2{font-size:1.02rem;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:16px;border-radius:2px;background:linear-gradient(var(--ac),var(--ac2))}
+.s,.note{color:var(--mut);font-size:.87rem;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--sh);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:cardIn .45s cubic-bezier(.2,.8,.2,1) both;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px)}
+.drop{position:relative;border:2px dashed var(--ac);border-radius:14px;padding:30px 12px;text-align:center;cursor:pointer;color:var(--mut);background:linear-gradient(135deg,transparent,var(--glow));transition:transform .2s,box-shadow .2s,background .2s}
+.drop::before{content:"📦";display:block;font-size:2.2rem;margin-bottom:4px;animation:float 3s ease-in-out infinite}
+.drop b{display:block;color:var(--tx);font-size:1.02rem}
+.drop:hover,.drop:focus-visible,.drop.on{transform:scale(1.015);box-shadow:0 0 0 4px var(--glow),var(--sh);outline:none}
+.drop.on{background:linear-gradient(135deg,var(--glow),var(--glow))}
+button{font:inherit;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;cursor:pointer;transition:transform .15s,box-shadow .2s,filter .2s}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 14px var(--glow)}
+button:active:not(:disabled){transform:scale(.97)}
+button.p{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--acx);border:0;font-weight:700;width:100%;padding:13px;letter-spacing:.01em;box-shadow:0 6px 18px var(--glow)}
+button.p:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 8px 24px var(--glow)}
+button.p:not(:disabled)#dl{animation:pulse 1.8s ease-in-out infinite}
+button:disabled{opacity:.45;cursor:not-allowed}
+label.o{display:flex;gap:9px;align-items:flex-start;margin:9px 0;font-size:.92rem;cursor:pointer;transition:color .15s}
+label.o:hover{color:var(--ac)}
+input[type=checkbox]{accent-color:var(--ac);width:18px;height:18px;margin-top:2px;flex:none}
+input[type=text],input[type=number],select{border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 11px;font:inherit;transition:border-color .15s,box-shadow .15s}
+input[type=text]{width:100%;margin:6px 0}
+input:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--glow)}
+.m{color:var(--mut)}
+ul{list-style:none;margin:0;padding:0;font-size:.87rem}
+li{padding:7px 4px;border-bottom:1px solid var(--bd);overflow-wrap:anywhere;animation:slideIn .35s ease both}
+li:last-child{border:0}
+li:nth-child(2){animation-delay:.05s}li:nth-child(3){animation-delay:.1s}li:nth-child(4){animation-delay:.15s}li:nth-child(n+5){animation-delay:.2s}
+#lg li::before{display:inline-block;width:1.4em;font-weight:700}
+#lg li.ok::before{content:"✓";color:var(--ac)}#lg li.warn::before{content:"⚠";color:var(--wr)}#lg li.err::before{content:"✕";color:var(--er)}
+.ok{color:var(--ac)}.warn{color:var(--wr)}.err{color:var(--er)}
+.tag{display:inline-block;font-size:.7rem;font-weight:800;padding:2px 8px;border-radius:999px;margin-right:6px;letter-spacing:.04em}
+.tag.bp{background:#2f8f5b26;color:var(--ac)}.tag.rp{background:#3b82f626;color:#3b82f6}
+.bar{height:4px;border-radius:2px;background:var(--bd);overflow:hidden;margin:2px 0 10px;display:none}
+.busy .bar{display:block}
+.bar::after{content:"";display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,var(--ac),var(--ac2));animation:load 1.1s ease-in-out infinite}
+code{background:var(--glow);padding:1px 6px;border-radius:6px;font-size:.85em}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes pulse{0%,100%{box-shadow:0 6px 18px var(--glow)}50%{box-shadow:0 6px 30px var(--ac)}}
+@keyframes load{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<h1><span class="logo">⛏️</span> Gộp Addon</h1>
+<p class="s">Thả nhiều addon (.mcaddon, .mcpack, .zip) vào, trang gộp thành một .mcaddon duy nhất, tự xử lý các chỗ trùng nhau. Có thể chỉ thêm tính năng cho boss mà không gộp. Chạy trên máy, không gửi đi đâu.</p>
+
+<div class="card">
+ <div class="drop" id="drop" tabindex="0"><b>Chạm hoặc thả các file addon vào đây</b>Chọn được nhiều file cùng lúc</div>
+ <input type="file" id="file" accept=".mcaddon,.mcpack,.zip" multiple hidden>
+ <div style="height:8px"></div><button id="clr">Xóa danh sách</button>
+</div>
+
+<div class="card" id="pk" hidden><h2>Các pack tìm thấy</h2><ul id="pl"></ul></div>
+
+<div class="card" id="op" hidden>
+ <h2>Tùy chọn</h2>
+ <label class="o" style="display:block">Chế độ <select id="oMode" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)"><option value="merge">Gộp các addon thành 1 file</option><option value="keep">Không gộp, giữ từng pack riêng (chỉ thêm tính năng bên dưới)</option></select></label>
+ <div id="mOpts">
+ <label class="o"><input type="checkbox" id="oEnt" checked> Gộp entity trùng identifier (vd player.json của hai addon) và file tài nguyên trùng (texture, sound, lang, ui_defs)</label>
+ <label class="o"><input type="checkbox" id="oUid" checked> Tạo UUID mới cho pack bị trùng UUID</label>
+ <label class="o"><input type="checkbox" id="oDep" checked> Nối dependency để các pack cùng loại bật chung với nhau</label>
+ <label class="o"><input type="checkbox" id="oGate"> Công tắc tag cho script (thử nghiệm): <span class="m">tag <code>off_tên</code> trên người chơi sẽ làm script của pack đó bỏ qua người này</span></label>
+ </div>
+ <label class="o" style="display:block">Tên file xuất<input type="text" id="oName" value="Addon_Merged"></label>
+ <button class="p" id="go">Gộp thành 1 .mcaddon</button>
+</div>
+
+<div class="card" id="ag" hidden>
+ <h2>Cho boss đánh quái khác</h2>
+ <label class="o"><input type="checkbox" id="aOn"> Bật tính năng này <span class="m">(thêm mục tiêu cho boss có sẵn hành vi nhắm mục tiêu)</span></label>
+ <div id="aBox" hidden>
+  <div id="aLst"></div>
+  <label class="o" style="display:block">Boss đánh ai <select id="aMode" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)"><option value="all">Mọi sinh vật có máu (trừ boss cùng phe)</option><option value="monster">Chỉ quái hostile (monster)</option><option value="custom">Tự chọn theo họ (family)</option></select></label>
+  <input type="text" id="aFam" placeholder="vd: zombie, skeleton, villager, pig" hidden>
+  <label class="o">Khoảng cách tối đa <input type="number" id="aDist" value="40" min="5" max="128" style="width:90px"></label>
+  <label class="o">Độ ưu tiên <input type="number" id="aPrio" value="4" min="1" max="20" style="width:90px"> <span class="m">(boss vẫn ưu tiên người chơi trước)</span></label>
+  <label class="o"><input type="checkbox" id="aSee"> Phải nhìn thấy mục tiêu mới đánh</label>
+  <label class="o"><input type="checkbox" id="aBoss"> Đánh cả boss cùng phe <span class="m">(boss tự đánh nhau, kể cả boss khác addon. Có thể đánh nhầm phần thân phụ như hitbox của chính nó)</span></label>
+ </div>
+</div>
+
+<div class="card" id="rs" hidden><h2>Kết quả</h2><div class="bar"></div><p class="note" id="pg"></p><ul id="lg"></ul><div style="height:10px"></div><button class="p" id="dl" disabled>Tải .mcaddon</button><p class="note" id="dn"></p></div>
+
+<p class="note">Giới hạn: gộp được phần dữ liệu JSON và pack, nhưng không tự hòa giải được hai script cùng bắt một nút (ngồi, nhảy, chạy). Đó là chỗ công tắc tag dùng để tắt bớt một bên. Hãy sao lưu world và thử trước khi dùng thật.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var ALL=new JSZip(),SRC=[],PK=[],outBlob=null;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function strip(t){t=t.replace(/^\uFEFF/,"");var o="",i=0,s=false;while(i<t.length){var c=t[i],n=t[i+1];
+ if(s){o+=c;if(c==="\\"){o+=n||"";i+=2;continue}if(c==='"')s=false;i++;continue}
+ if(c==='"'){s=true;o+=c;i++;continue}
+ if(c==="/"&&n==="/"){while(i<t.length&&t[i]!=="\n")i++;continue}
+ if(c==="/"&&n==="*"){i+=2;while(i<t.length&&!(t[i]==="*"&&t[i+1]==="/"))i++;i+=2;continue}
+ o+=c;i++}return o.replace(/,(\s*[}\]])/g,"$1")}
+function pj(t){return JSON.parse(strip(t))}
+function isO(x){return x&&typeof x==="object"&&!Array.isArray(x)}
+function cl(x){return JSON.parse(JSON.stringify(x))}
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function dm(a,b){
+ if(Array.isArray(a)&&Array.isArray(b)){var r=a.slice();b.forEach(function(x){if(!r.some(function(y){return eq(x,y)}))r.push(x)});return r}
+ if(isO(a)&&isO(b)){var o={};Object.keys(a).forEach(function(k){o[k]=a[k]});Object.keys(b).forEach(function(k){o[k]=k in o?dm(o[k],b[k]):b[k]});return o}
+ return a}
+function slug(s,n){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,n||14)||"pack"}
+function say(c,t){var li=document.createElement("li");li.className=c;li.textContent=t;$("lg").appendChild(li)}
+
+// ---------- nạp file ----------
+async function absorb(zip,prefix,depth){
+ var names=Object.keys(zip.files);
+ for(var i=0;i<names.length;i++){var n=names[i],f=zip.files[n];
+  if(f.dir||/^__MACOSX\//.test(n))continue;
+  if(/\.(mcpack|mcaddon|zip)$/i.test(n)&&depth<3){
+   try{var inner=await JSZip.loadAsync(await f.async("uint8array"));await absorb(inner,prefix+n.replace(/\.[^.]+$/,"")+"/",depth+1);continue}catch(e){}}
+  ALL.file(prefix+n,f.async("uint8array"))}}
+async function addFiles(list){
+ for(var i=0;i<list.length;i++){var f=list[i];
+  try{var z=await JSZip.loadAsync(await f.arrayBuffer());var sl="a"+(SRC.length+1)+"_"+slug(f.name.replace(/\.[^.]+$/,""),16);
+   SRC.push({name:f.name,slug:sl});await absorb(z,sl+"/",0)}catch(e){SRC.push({name:f.name+" (lỗi)",slug:"x"+SRC.length})}}
+ await analyze()}
+async function analyze(){
+ PK=[];var names=Object.keys(ALL.files).filter(function(n){return /(^|\/)manifest\.json$/i.test(n)&&!/node_modules\//.test(n)&&!ALL.files[n].dir});
+ for(var i=0;i<names.length;i++){var n=names[i],m;
+  try{m=pj(await ALL.file(n).async("string"))}catch(e){continue}
+  var mods=m.modules||[],t=mods.some(function(x){return x.type==="resources"})?"RP":mods.some(function(x){return x.type==="script"||x.type==="data"||x.type==="client_data"})?"BP":null;
+  if(!t||!m.header)continue;
+  var root=n.slice(0,n.length-"manifest.json".length),sm=mods.filter(function(x){return x.type==="script"})[0],deps=m.dependencies||[];
+  PK.push({root:root,mpath:n,m:m,type:t,name:m.header.name||root,addon:n.split("/")[0],
+   entry:sm&&sm.entry,newApi:deps.some(function(d){return d.module_name==="@minecraft/server"||d.uuid==="b26a4d4c-afdf-4690-88f8-931846312678"}),
+   oldApi:deps.some(function(d){return d.module_name==="mojang-minecraft"})})}
+ PK.sort(function(a,b){return a.type===b.type?0:a.type==="BP"?-1:1});
+ render();await scanAggro()}
+function render(){
+ $("pk").hidden=$("op").hidden=!PK.length;
+ $("pl").innerHTML=PK.map(function(p){var v=p.m.header.version;
+  return"<li><span class=\"tag "+p.type.toLowerCase()+"\">"+p.type+"</span>"+esc(p.name)+" <span class='m'>v"+esc(Array.isArray(v)?v.join("."):v)+(p.entry?" · script":"")+(p.oldApi?" · <span class='warn'>API cũ</span>":"")+"</span></li>"}).join("")||"";
+ if(!PK.length&&SRC.length)$("pk").hidden=false,$("pl").innerHTML="<li class='warn'>Không thấy pack hợp lệ nào.</li>"}
+
+// ---------- gộp entity ----------
+function renameAnim(e,o,n){var sc=e.description&&e.description.scripts;if(!sc||!Array.isArray(sc.animate))return;
+ sc.animate=sc.animate.map(function(x){if(x===o)return n;if(isO(x)&&o in x){var r={};Object.keys(x).forEach(function(k){r[k===o?n:k]=x[k]});return r}return x})}
+function wrap(ev){return isO(ev)&&Array.isArray(ev.sequence)&&Object.keys(ev).length===1?ev.sequence:[ev]}
+function ver(v){return String(v||"0").split(".").map(Number)}
+function newer(a,b){var x=ver(a),y=ver(b);for(var i=0;i<3;i++){if((y[i]||0)>(x[i]||0))return b;if((y[i]||0)<(x[i]||0))return a}return a}
+function mergeEnt(A,B,id){
+ var k=A["minecraft:entity"]?"minecraft:entity":"minecraft:client_entity",R=cl(A),er=R[k],eb=cl(B[k]);
+ R.format_version=newer(A.format_version,B.format_version);
+ var da=er.description=er.description||{},db=eb.description||{},aa=da.animations||{},ab=db.animations||{};
+ Object.keys(ab).forEach(function(n){if(n in aa&&!eq(aa[n],ab[n])){var q=n+"_b";while(q in aa||q in ab)q+="_";ab[q]=ab[n];delete ab[n];renameAnim(eb,n,q);say("m","  animation trùng '"+n+"' khác nội dung: đổi bên sau thành '"+q+"'")}});
+ ["component_groups","components"].forEach(function(s){if(!eb[s])return;er[s]=er[s]||{};Object.keys(eb[s]).forEach(function(n){if(n in er[s]){if(!eq(er[s][n],eb[s][n]))say("m","  "+s+" trùng '"+n+"': gộp sâu");er[s][n]=dm(er[s][n],eb[s][n])}else er[s][n]=eb[s][n]})});
+ if(eb.events){er.events=er.events||{};Object.keys(eb.events).forEach(function(n){if(n in er.events){if(!eq(er.events[n],eb.events[n])){er.events[n]={sequence:wrap(er.events[n]).concat(wrap(eb.events[n]))};say("m","  event trùng '"+n+"': chạy lần lượt")}}else er.events[n]=eb.events[n]})}
+ Object.keys(db).forEach(function(n){if(n!=="identifier")da[n]=n in da?dm(da[n],db[n]):db[n]});
+ Object.keys(eb).forEach(function(n){if(["description","components","component_groups","events"].indexOf(n)<0)er[n]=n in er?dm(er[n],eb[n]):eb[n]});
+ return R}
+function filesOf(p){return Object.keys(ALL.files).filter(function(n){return !ALL.files[n].dir&&n.indexOf(p.root)===0&&!/node_modules\//.test(n)})}
+function mergeLang(a,b){var seen={},o=[];(a+"\n"+b).split(/\r?\n/).forEach(function(l){if(!l.trim())return;var i=l.indexOf("="),k=l.startsWith("##")||i<0?l:l.slice(0,i);if(!(k in seen)){seen[k]=1;o.push(l)}});return o.join("\n")+"\n"}
+function uiMerge(x,y,path,cf){
+ if(eq(x,y))return x;
+ if(Array.isArray(x)&&Array.isArray(y)){var r=x.slice();y.forEach(function(it){
+  if(isO(it)&&Object.keys(it).length===1){var k=Object.keys(it)[0],ix=-1;r.forEach(function(q,i){if(ix<0&&isO(q)&&Object.keys(q).length===1&&Object.keys(q)[0]===k)ix=i});
+   if(ix>=0){var o={};o[k]=uiMerge(r[ix][k],it[k],path+"."+k,cf);r[ix]=o;return}}
+  if(!r.some(function(q){return eq(q,it)}))r.push(it)});return r}
+ if(isO(x)&&isO(y)){var o2={};Object.keys(x).forEach(function(k){o2[k]=x[k]});Object.keys(y).forEach(function(k){o2[k]=k in o2?uiMerge(o2[k],y[k],path+"."+k,cf):y[k]});return o2}
+ cf.push(path);return x}
+async function collide(){
+ var G={};
+ for(var i=0;i<PK.length;i++){var p=PK[i];PK[i].files=filesOf(p);
+  for(var j=0;j<p.files.length;j++){var f=p.files[j],rel=f.slice(p.root.length);
+   if(/^(entities|entity)\/.+\.json$/i.test(rel)){
+    try{var jj=pj(await ALL.file(f).async("string")),kind=jj["minecraft:entity"]?"E":jj["minecraft:client_entity"]?"C":null;
+     if(kind){var id=(jj[kind==="E"?"minecraft:entity":"minecraft:client_entity"].description||{}).identifier;(G[p.type+"|"+kind+"|"+id]=G[p.type+"|"+kind+"|"+id]||[]).push({f:f,j:jj,id:id})}}catch(e){}}}}
+ for(var g in G){if(G[g].length<2)continue;var L=G[g];say("warn","Entity trùng identifier '"+L[0].id+"' ("+L.length+" file): đang gộp");
+  var R=L[0].j;for(var q=1;q<L.length;q++){R=mergeEnt(R,L[q].j);ALL.remove(L[q].f)}
+  ALL.file(L[0].f,JSON.stringify(R,null,2));say("ok","  đã gộp vào "+L[0].f.split("/").slice(-2).join("/"))}
+ // file trùng đường dẫn
+ var H={};PK.forEach(function(p){filesOf(p).forEach(function(f){var rel=f.slice(p.root.length);
+  if(/^(textures\/(item|terrain|flipbook)_texture\.json|sounds\/sound_definitions\.json|sounds\.json|ui\/_ui_defs\.json|texts\/[^\/]+\.(lang|json))$/i.test(rel)||/^ui\/.+\.json$/i.test(rel))(H[p.type+"|"+rel]=H[p.type+"|"+rel]||[]).push(f)})});
+ for(var h in H){var F=H[h];if(F.length<2)continue;var rel=h.split("|")[1];
+  if(/\.lang$/i.test(rel)){var t=await ALL.file(F[0]).async("string");for(var a=1;a<F.length;a++){t=mergeLang(t,await ALL.file(F[a]).async("string"));ALL.remove(F[a])}ALL.file(F[0],t);say("ok","Đã gộp "+rel);continue}
+  if(/^ui\/(?!_ui_defs).+\.json$/i.test(rel)){
+   try{var U=pj(await ALL.file(F[0]).async("string")),cf=[];
+    for(var b=1;b<F.length;b++){var Ub=pj(await ALL.file(F[b]).async("string"));U=uiMerge(U,Ub,rel,cf);ALL.remove(F[b])}
+    ALL.file(F[0],JSON.stringify(U,null,2));
+    say(cf.length?"warn":"ok","Đã gộp UI '"+rel+"'"+(cf.length?": "+cf.length+" giá trị khác nhau, giữ bản pack trên (vd "+cf.slice(0,2).join(", ")+")":""))
+   }catch(e){say("warn","Không gộp được UI '"+rel+"': "+e.message)}
+   continue}
+  try{var R2=pj(await ALL.file(F[0]).async("string"));for(var c=1;c<F.length;c++){R2=dm(R2,pj(await ALL.file(F[c]).async("string")));ALL.remove(F[c])}ALL.file(F[0],JSON.stringify(R2,null,2));say("ok","Đã gộp "+rel)}catch(e){say("warn","Không gộp được "+rel)}}}
+
+// ---------- uuid, dependency, gate ----------
+function guardGate(tag){return '// [AG-GATE] công tắc tag, tự chèn\nimport { world } from "@minecraft/server";\nconst TAG = "'+tag+'";\nfunction who(ev){ return ev && (ev.player || ev.source || ev.entity || ev.sourceEntity || null); }\nfunction skip(ev){ try { const p = who(ev); return !!(p && p.hasTag && p.hasTag(TAG)); } catch (e) { return false; } }\nfor (const grp of [world.afterEvents, world.beforeEvents]) {\n  try {\n    const keys = new Set(Object.keys(grp).concat(Object.getOwnPropertyNames(Object.getPrototypeOf(grp) || {})));\n    for (const k of keys) {\n      try {\n        const sig = grp[k];\n        if (!sig || typeof sig.subscribe !== "function") continue;\n        const orig = sig.subscribe.bind(sig);\n        const map = new Map(); sig.subscribe = function (fn, opt) { const w = function (ev) { if (skip(ev)) return; return fn(ev); }; map.set(fn, w); return arguments.length > 1 && opt !== undefined ? orig(w, opt) : orig(w); }; if (typeof sig.unsubscribe === "function") { const ou = sig.unsubscribe.bind(sig); sig.unsubscribe = function (fn) { return ou(map.get(fn) || fn); }; }\n      } catch (e) {}\n    }\n  } catch (e) {}\n}\n'}
+var NAT="minecraft:behavior.nearest_attackable_target";
+function spots(e){var L=[];if(e.components&&e.components[NAT])L.push({o:e.components,w:"components"});var g=e.component_groups||{};Object.keys(g).forEach(function(k){if(g[k]&&g[k][NAT])L.push({o:g[k],w:"group "+k})});return L}
+function fams(e){var r=[];function t(c){var f=c&&c["minecraft:type_family"]&&c["minecraft:type_family"].family;if(Array.isArray(f))f.forEach(function(x){if(r.indexOf(x)<0)r.push(x)})}t(e.components);var g=e.component_groups||{};Object.keys(g).forEach(function(k){t(g[k])});return r}
+function aEntry(fam,dist){var mode=$("aMode").value,all=[];
+ if(mode==="all")all.push({test:"has_component",subject:"other",value:"minecraft:health"});
+ else if(mode==="monster")all.push({test:"is_family",subject:"other",value:"monster"});
+ else{var L=$("aFam").value.split(/[,\s]+/).filter(Boolean);if(!L.length)return null;all.push({any_of:L.map(function(f){return{test:"is_family",subject:"other",value:f}})})}
+ ["player","inanimate"].concat($("aBoss").checked?[]:fam.filter(function(f){return f.indexOf(":")>=0||/boss/i.test(f)})).forEach(function(f){all.push({test:"is_family",subject:"other",operator:"!=",value:f})});
+ return{filters:{all_of:all},max_dist:dist}}
+async function scanAggro(){var L=[];
+ for(var i=0;i<PK.length;i++){var p=PK[i];if(p.type!=="BP")continue;var fl=filesOf(p);
+  for(var j=0;j<fl.length;j++){if(!/^entities\/.+\.json$/i.test(fl[j].slice(p.root.length)))continue;
+   try{var e=pj(await ALL.file(fl[j]).async("string"))["minecraft:entity"];if(!e)continue;var s=spots(e);if(s.length)L.push({id:e.description.identifier,n:s.length})}catch(x){}}}
+ $("ag").hidden=!L.length;
+ $("aLst").innerHTML=L.map(function(x){return'<label class="o"><input type="checkbox" data-id="'+esc(x.id)+'" checked> <span>'+esc(x.id)+' <span class="m">('+x.n+' chỗ)</span></span></label>'}).join("")}
+async function patchAggro(){
+ var ids={};document.querySelectorAll("#aLst input:checked").forEach(function(b){ids[b.dataset.id]=1});
+ var dist=+$("aDist").value||40,prio=+$("aPrio").value||4,see=$("aSee").checked,cnt=0;
+ for(var i=0;i<PK.length;i++){var p=PK[i];if(p.type!=="BP")continue;var fl=filesOf(p);
+  for(var j=0;j<fl.length;j++){if(!/^entities\/.+\.json$/i.test(fl[j].slice(p.root.length)))continue;
+   try{var jj=pj(await ALL.file(fl[j]).async("string")),e=jj["minecraft:entity"];if(!e||!ids[(e.description||{}).identifier])continue;
+    var en=aEntry(fams(e),dist);if(!en){say("warn","Chưa nhập họ (family) cho kiểu tự chọn.");return}
+    var n=0;spots(e).forEach(function(s){var c=s.o[NAT];if(!c||typeof c!=="object")return;
+     if(JSON.stringify(c).indexOf('"has_tag"')>=0){say("warn",e.description.identifier+" ("+s.w+"): điều kiện theo tag/team, bỏ qua");return}
+     var et=c.entity_types;et=et===undefined?[]:Array.isArray(et)?et:[et];et.push(JSON.parse(JSON.stringify(en)));c.entity_types=et;
+     if(typeof c.priority==="number")c.priority=Math.max(c.priority,prio);if(see)c.must_see=true;n++});
+    if(n){ALL.file(fl[j],JSON.stringify(jj,null,2));say("ok","Boss đánh quái khác: "+e.description.identifier+" ("+n+" chỗ)");cnt++}}catch(x){}}}
+ if(!cnt)say("warn","Không vá được boss nào.")}
+async function run(){
+ $("lg").textContent="";$("rs").hidden=false;$("rs").classList.add("busy");$("dl").disabled=true;$("dn").textContent="";outBlob=null;
+ try{
+  var mg=$("oMode").value==="merge";if(mg&&$("oEnt").checked)await collide();
+  if(mg&&$("oUid").checked){var seen={};PK.forEach(function(p){var m=p.m,h=m.header,map={};
+   if(seen[h.uuid]){var nu=crypto.randomUUID();map[h.uuid]=nu;say("warn","UUID trùng ở '"+p.name+"': tạo UUID mới");h.uuid=nu}seen[h.uuid]=1;
+   (m.modules||[]).forEach(function(x){if(seen[x.uuid])x.uuid=crypto.randomUUID();seen[x.uuid]=1});
+   p.map=map;p.dirty=true});
+   PK.forEach(function(p){(p.m.dependencies||[]).forEach(function(d){PK.forEach(function(o){if(o!==p&&o.addon===p.addon&&o.map&&d.uuid in o.map)d.uuid=o.map[d.uuid]})})})}
+  if(mg&&$("oDep").checked){["BP","RP"].forEach(function(t){var L=PK.filter(function(p){return p.type===t});
+   for(var i=1;i<L.length;i++){var d=L[i].m.dependencies=L[i].m.dependencies||[],pu=L[i-1].m.header.uuid;
+    if(!d.some(function(x){return x.uuid===pu})){d.push({uuid:pu,version:L[i-1].m.header.version});L[i].dirty=true}}});say("ok","Đã nối dependency theo chuỗi trong từng loại pack")}
+  if(mg&&$("oGate").checked){for(var i=0;i<PK.length;i++){var p=PK[i];
+   if(!p.entry||!p.newApi){if(p.entry)say("warn","'"+p.name+"': dùng API cũ, không gắn công tắc");continue}
+   var tag="off_"+slug(p.name,12),ep=p.root+p.entry,ef=ALL.file(ep);if(!ef)continue;
+   var src=await ef.async("string"),dir=ep.slice(0,ep.lastIndexOf("/")+1);
+   ALL.file(dir+"ag_gate.js",guardGate(tag));ALL.file(ep,'import "./ag_gate.js";\n'+src);say("ok","Công tắc '"+p.name+"': /tag @s add "+tag+"  (tắt)  ·  /tag @s remove "+tag+"  (bật)")}}
+  if($("aOn").checked)await patchAggro();
+  PK.forEach(function(p){if(p.dirty)ALL.file(p.mpath,JSON.stringify(p.m,null,2))});
+  // xuất, mỗi pack một thư mục ngang hàng
+  var OUT=new JSZip(),used={};
+  PK.forEach(function(p){var base=slug(p.name,24)+"_"+p.type,nm=base,k=2;while(used[nm])nm=base+"_"+k++;used[nm]=1;
+   filesOf(p).forEach(function(f){if(ALL.file(f))OUT.file(nm+"/"+f.slice(p.root.length),ALL.file(f).async("uint8array"))})});
+  outBlob=await OUT.generateAsync({type:"blob",compression:"DEFLATE"},function(m){$("pg").textContent="Đang nén: "+Math.round(m.percent)+"%"});
+  $("pg").textContent="Xong. "+PK.length+" pack, "+(outBlob.size/1048576).toFixed(1)+" MB.";$("dl").disabled=false;$("rs").classList.remove("busy");
+ }catch(e){$("rs").classList.remove("busy");say("err","Lỗi: "+(e&&e.message?e.message:e))}}
+$("go").onclick=run;
+$("oMode").onchange=function(){$("mOpts").hidden=$("oMode").value!=="merge";$("go").textContent=$("oMode").value==="merge"?"Gộp thành 1 .mcaddon":"Tạo .mcaddon"};
+$("aOn").onchange=function(){$("aBox").hidden=!$("aOn").checked};
+$("aMode").onchange=function(){$("aFam").hidden=$("aMode").value!=="custom"};
+$("dl").onclick=async function(){if(!outBlob)return;var n=($("oName").value||"Addon_Merged").replace(/[^\w\-]+/g,"_"),d=null;
+ try{if(typeof claude!=="undefined")d=await claude.use("downloads")}catch(e){}
+ if(d){try{await d.save({filename:n+".mcaddon",data:outBlob});$("dn").textContent="Đã lưu "+n+".mcaddon.";return}
+  catch(e){if(e&&e.code==="rejected_extension"){try{await d.save({filename:n+".zip",data:outBlob});$("dn").textContent="Đã lưu "+n+".zip. Đổi đuôi thành .mcaddon trước khi import vào game.";return}catch(e2){}}else if(e&&e.code==="declined"){$("dn").textContent="Bạn đã hủy lưu.";return}}}
+ var u=URL.createObjectURL(outBlob),a=document.createElement("a");a.href=u;a.download=n+".mcaddon";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},15000);$("dn").textContent="Đã tải "+n+".mcaddon (nếu máy đổi thành .zip thì đổi đuôi lại)."};
+$("clr").onclick=function(){$("ag").hidden=true;ALL=new JSZip();SRC=[];PK=[];outBlob=null;$("rs").hidden=true;render()};
+var drop=$("drop"),inp=$("file");
+drop.onclick=function(){inp.click()};
+drop.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();inp.click()}};
+inp.onchange=function(){if(inp.files.length)addFiles(Array.prototype.slice.call(inp.files));inp.value=""};
+drop.addEventListener("dragover",function(e){e.preventDefault();drop.classList.add("on")});drop.addEventListener("dragleave",function(){drop.classList.remove("on")});
+drop.addEventListener("drop",function(e){e.preventDefault();drop.classList.remove("on");var f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)addFiles(Array.prototype.slice.call(f))});
+})();
+</script>
+</body>
+</html>
